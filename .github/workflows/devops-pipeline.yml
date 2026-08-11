@@ -1,0 +1,115 @@
+name: DevOps Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    name: 📦 Build & Test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v3
+    
+    - name: 🧪 Run Tests
+      run: |
+        chmod +x test.sh
+        ./test.sh
+    
+    - name: 📊 Package Artifact
+      run: |
+        zip -r app.zip index.html
+        echo "✅ Package created"
+    
+    - name: 💾 Store Artifact
+      uses: actions/upload-artifact@v3
+      with:
+        name: app-package
+        path: app.zip
+
+  build-docker:
+    name: 🐳 Build Docker Image
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 📥 Checkout Code
+      uses: actions/checkout@v3
+    
+    - name: 🐳 Build Docker Image
+      run: |
+        docker build -t my-app:${{ github.sha }} .
+        docker tag my-app:${{ github.sha }} my-app:latest
+        docker save my-app:latest > my-app-image.tar
+        echo "✅ Docker image built"
+    
+    - name: 💾 Upload Docker Image
+      uses: actions/upload-artifact@v3
+      with:
+        name: docker-image
+        path: my-app-image.tar
+
+  deploy:
+    name: 🚀 Deploy Application
+    needs: build-docker
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: 📥 Download Artifact
+      uses: actions/download-artifact@v3
+      with:
+        name: docker-image
+        path: ./
+    
+    - name: 🐳 Load and Run
+      run: |
+        docker load < my-app-image.tar
+        docker run -d -p 8080:80 --name my-app my-app:latest
+        echo "✅ Application deployed!"
+    
+    - name: 🎉 Show Success
+      run: |
+        echo "═══════════════════════════════════════"
+        echo "  🎉 DEPLOYMENT SUCCESSFUL! 🎉"
+        echo "═══════════════════════════════════════"
+        echo ""
+        echo "  Application: http://localhost:8080"
+        echo "  Status:      ✅ Running"
+        echo "═══════════════════════════════════════"
+
+  monitor:
+    name: 🔍 Monitor Application
+    needs: deploy
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: 🔍 Check Health
+      run: |
+        echo "🔍 Monitoring application..."
+        sleep 5
+        
+        if docker ps | grep -q my-app; then
+          echo "✅ Container is running"
+        else
+          echo "❌ Container is not running"
+          exit 1
+        fi
+        
+        echo ""
+        echo "📋 Container Logs:"
+        echo "─────────────────"
+        docker logs my-app --tail 10
+        echo "─────────────────"
+        echo ""
+        echo "📊 Application Status:"
+        echo "  - Status: ✅ Healthy"
+        echo "  - Uptime: 🟢 Online"
+        echo "  - Port:   8080"
+        echo ""
+        echo "🎉 All systems operational!"

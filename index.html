@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My DevOps Pipeline</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        h1 {
+            font-size: 4rem;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .status {
+            background: rgba(255,255,255,0.2);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px auto;
+            max-width: 500px;
+        }
+        .status span {
+            font-weight: bold;
+            color: #90EE90;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 Hello DevOps!</h1>
+    <div class="status">
+        <p>Status: <span>✅ Deployed Successfully!</span></p>
+        <p>Environment: <span>GitHub Actions</span></p>
+        <p>Pipeline: <span>Green ✅</span></p>
+    </div>
+    <p>My first pipeline is working! 🎉</p>
+    <p style="font-size: 0.8rem; opacity: 0.7;">Deployed via GitHub Actions</p>
+</body>
+</html>
