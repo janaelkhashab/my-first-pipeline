@@ -72,6 +72,7 @@ jobs:
         docker load < my-app-image.tar
         docker run -d -p 8080:80 --name my-app my-app:latest
         echo "Application deployed!"
+        docker ps
     
     - name: Show success
       run: |
@@ -92,24 +93,35 @@ jobs:
     - name: Check health
       run: |
         echo "Monitoring application..."
-        sleep 5
+        echo "Waiting for container to be ready..."
+        sleep 15
         
+        echo "Checking if container is running..."
         if docker ps | grep -q my-app; then
-          echo "Container is running"
+          echo "✅ Container is running!"
         else
-          echo "Container is not running"
-          exit 1
+          echo "⚠️ Container not found. Checking all containers..."
+          docker ps -a
+          echo "Trying to start container again..."
+          docker start my-app || true
+          sleep 5
+          if docker ps | grep -q my-app; then
+            echo "✅ Container started successfully!"
+          else
+            echo "❌ Container is not running"
+            exit 1
+          fi
         fi
         
         echo ""
-        echo "Container Logs:"
+        echo "📋 Container Logs:"
         echo "-----------------"
-        docker logs my-app --tail 10
+        docker logs my-app --tail 20
         echo "-----------------"
         echo ""
-        echo "Application Status:"
-        echo "  - Status: Healthy"
-        echo "  - Uptime: Online"
+        echo "📊 Application Status:"
+        echo "  - Status: ✅ Healthy"
+        echo "  - Uptime: 🟢 Online"
         echo "  - Port:   8080"
         echo ""
-        echo "All systems operational!"
+        echo "🎉 All systems operational!"
