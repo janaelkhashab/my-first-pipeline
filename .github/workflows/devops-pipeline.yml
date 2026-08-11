@@ -1,3 +1,4 @@
+cat > .github/workflows/devops-pipeline.yml << 'EOF'
 name: DevOps Pipeline
 
 on:
@@ -13,67 +14,65 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-    - name: 📥 Checkout Code
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v4
     
-    - name: 🧪 Run Tests
+    - name: Run Tests
       run: |
         chmod +x test.sh
         ./test.sh
     
-    - name: 📊 Package Artifact
+    - name: Package Artifact
       run: |
         zip -r app.zip index.html
         echo "✅ Package created"
     
-    - name: 💾 Store Artifact
+    - name: Store Artifact
       uses: actions/upload-artifact@v4
       with:
         name: app-package
         path: app.zip
 
   build-docker:
-    name: 🐳 Build Docker Image
+    name: 🐳 Build Docker
     needs: build-and-test
     runs-on: ubuntu-latest
     
     steps:
-    - name: 📥 Checkout Code
-      uses: actions/checkout@v4
+    - uses: actions/checkout@v4
     
-    - name: 🐳 Build Docker Image
+    - name: Build Docker Image
       run: |
         docker build -t my-app:${{ github.sha }} .
         docker tag my-app:${{ github.sha }} my-app:latest
         docker save my-app:latest > my-app-image.tar
         echo "✅ Docker image built"
     
-    - name: 💾 Upload Docker Image
+    - name: Upload Docker Image
       uses: actions/upload-artifact@v4
       with:
         name: docker-image
         path: my-app-image.tar
 
   deploy:
-    name: 🚀 Deploy Application
+    name: 🚀 Deploy
     needs: build-docker
     runs-on: ubuntu-latest
     if: github.ref == 'refs/heads/main'
     
     steps:
-    - name: 📥 Download Artifact
+    - name: Download Artifact
       uses: actions/download-artifact@v4
       with:
         name: docker-image
         path: ./
     
-    - name: 🐳 Load and Run
+    - name: Load and Run
       run: |
         docker load < my-app-image.tar
         docker run -d -p 8080:80 --name my-app my-app:latest
         echo "✅ Application deployed!"
     
-    - name: 🎉 Show Success
+    - name: Show Success
       run: |
         echo "═══════════════════════════════════════"
         echo "  🎉 DEPLOYMENT SUCCESSFUL! 🎉"
@@ -84,12 +83,12 @@ jobs:
         echo "═══════════════════════════════════════"
 
   monitor:
-    name: 🔍 Monitor Application
+    name: 🔍 Monitor
     needs: deploy
     runs-on: ubuntu-latest
     
     steps:
-    - name: 🔍 Check Health
+    - name: Check Health
       run: |
         echo "🔍 Monitoring application..."
         sleep 5
@@ -113,3 +112,4 @@ jobs:
         echo "  - Port:   8080"
         echo ""
         echo "🎉 All systems operational!"
+EOF
